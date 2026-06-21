@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HHL Quantum Algorithm Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f5f2eb;
+      --surface: rgba(255, 255, 255, 0.7);
+      --surface-border: rgba(180, 150, 150, 0.15);
+      --surface-hover: rgba(255, 255, 255, 0.95);
+      --cyan: #d15b7c;
+      --cyan-glow: rgba(209, 91, 124, 0.25);
+      --magenta: #9e6b8c;
+      --magenta-glow: rgba(158, 107, 140, 0.25);
+      --gold: #c66f5c;
+      --gold-glow: rgba(198, 111, 92, 0.25);
+      --text: #322b27;
+      --muted: #82766f;
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 2rem;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(209, 91, 124, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(158, 107, 140, 0.08) 0%, transparent 40%);
+    }
+
+    header {
+      max-width: 1400px;
+      margin: 0 auto 2.5rem auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--surface-border);
+      padding-bottom: 1.5rem;
+    }
+
+    .header-title h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, var(--text) 30%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.25rem;
+    }
+
+    .header-title p {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .header-links a {
+      color: var(--text);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--surface-border);
+      border-radius: 6px;
+      background: var(--surface);
+      transition: all 0.2s ease;
+    }
+
+    .header-links a:hover {
+      background: var(--surface-hover);
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 1100px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* GLASS CARD */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 1.75rem;
+      box-shadow: 0 8px 32px rgba(90, 75, 75, 0.06);
+      transition: border-color 0.3s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(0, 0, 0, 0.12);
+    }
+
+    .card h2 {
+      font-size: 1.3rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--surface-border);
+      padding-bottom: 0.5rem;
+      letter-spacing: -0.01em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: -1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* CONTROL PANEL STYLES */
+    .control-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    .control-label span.val {
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 3px;
+      outline: none;
+      transition: background 0.3s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--cyan);
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--cyan-glow);
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0,0,0,0.02);
+      border: 1px solid var(--surface-border);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.08);
+      transition: .4s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 4px;
+      bottom: 4px;
+      background-color: #ffffff;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--cyan);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* MATRIX DISPLAY */
+    .matrix-display {
+      font-family: var(--font-mono);
+      background: rgba(255,255,255,0.4);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+
+    .matrix-display table {
+      margin: 0 auto;
+      border-left: 2px solid var(--text);
+      border-right: 2px solid var(--text);
+      padding: 0 0.5rem;
+    }
+
+    .matrix-display td {
+      padding: 0.25rem 0.75rem;
+      color: var(--cyan);
+    }
+
+    /* RIGHT COLUMN STYLES */
+    .dashboard-view {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .dashboard-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 900px) {
+      .dashboard-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* RING METERS */
+    .meters-container {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      height: 100%;
+    }
+
+    .meter-box {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .svg-ring-container {
+      position: relative;
+      width: 120px;
+      height: 120px;
+    }
+
+    .svg-ring-container svg {
+      transform: rotate(-90deg);
+    }
+
+    .circle-bg {
+      fill: none;
+      stroke: rgba(0,0,0,0.04);
+      stroke-width: 8;
+    }
+
+    .circle-val {
+      fill: none;
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s ease;
+    }
+
+    .cyan-ring {
+      stroke: var(--cyan);
+      filter: drop-shadow(0 0 6px var(--cyan-glow));
+    }
+
+    .magenta-ring {
+      stroke: var(--magenta);
+      filter: drop-shadow(0 0 6px var(--magenta-glow));
+    }
+
+    .gold-ring {
+      stroke: var(--gold);
+      filter: drop-shadow(0 0 6px var(--gold-glow));
+    }
+
+    .ring-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .meter-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* CIRCUIT VISUALIZER */
+    .circuit-container {
+      margin-top: 1rem;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding-bottom: 0.5rem;
+    }
+
+    .circuit-svg {
+      width: 100%;
+      min-width: 800px;
+      height: 140px;
+    }
+
+    .circuit-block {
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .circuit-block rect {
+      fill: var(--surface);
+      stroke: var(--surface-border);
+      stroke-width: 2;
+      transition: all 0.3s ease;
+    }
+
+    .circuit-block text {
+      fill: var(--text);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      transition: all 0.3s ease;
+    }
+
+    .circuit-block:hover rect {
+      fill: rgba(209, 91, 124, 0.1);
+      stroke: var(--cyan);
+      filter: drop-shadow(0 0 8px var(--cyan-glow));
+    }
+
+    .circuit-block:hover text {
+      fill: var(--cyan);
+    }
+
+    .circuit-block.active rect {
+      fill: rgba(158, 107, 140, 0.15);
+      stroke: var(--magenta);
+      filter: drop-shadow(0 0 8px var(--magenta-glow));
+    }
+
+    .circuit-block.active text {
+      fill: var(--magenta);
+    }
+
+    .circuit-line {
+      stroke: rgba(46, 41, 37, 0.15);
+      stroke-width: 2;
+      stroke-dasharray: 4 4;
+    }
+
+    .circuit-details-panel {
+      background: rgba(255,255,255,0.4);
+      border: 1px solid var(--surface-border);
+      padding: 1.25rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-top: 1rem;
+      line-height: 1.5;
+    }
+
+    .circuit-details-panel h3 {
+      font-size: 1rem;
+      color: var(--cyan);
+      margin-bottom: 0.5rem;
+      font-family: var(--font-mono);
+    }
+
+    /* MATH DISPLAY */
+    .math-block {
+      background: rgba(255,255,255,0.4);
+      border-left: 3px solid var(--cyan);
+      padding: 0.75rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin: 1rem 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      overflow-x: auto;
+    }
+
+    .math-block span.hl {
+      color: var(--text);
+    }
+
+    /* CHARTS */
+    .chart-container {
+      position: relative;
+      height: 250px;
+      width: 100%;
+    }
+
+    /* GLOWING STATS */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .stat-item {
+      background: rgba(255,255,255,0.4);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+      font-family: var(--font-mono);
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    footer {
+      max-width: 1400px;
+      margin: 3rem auto 0 auto;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--surface-border);
+      padding-top: 1.5rem;
+      font-family: var(--font-mono);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-title" style="width: 100%; text-align: center;">
+      <h1>HHL Algorithm Visualizer</h1>
+      <p>Quantum Linear Systems Solver with Geometric Amplitude Amplification</p>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT SIDEBAR: CONTROLS -->
+    <div class="card" style="display: flex; flex-direction: column; gap: 0.5rem;">
+      <h2>Simulation Parameters</h2>
+      
+      <div class="control-group">
+        <div class="control-label">
+          <span>Matrix A<sub>00</sub> (diagonal a)</span>
+          <span class="val" id="val-a">1.0</span>
+        </div>
+        <input type="range" id="input-a" min="0.5" max="3.0" step="0.1" value="1.0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Matrix A<sub>11</sub> (diagonal d)</span>
+          <span class="val" id="val-d">1.0</span>
+        </div>
+        <input type="range" id="input-d" min="0.5" max="3.0" step="0.1" value="1.0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Matrix A<sub>01</sub> = A<sub>10</sub> (off-diag c)</span>
+          <span class="val" id="val-c">0.5</span>
+        </div>
+        <input type="range" id="input-c" min="-0.9" max="0.9" step="0.05" value="0.5">
+      </div>
+
+      <div class="matrix-display">
+        <div style="font-size: 0.8rem; color: var(--muted); margin-bottom: 0.5rem;">Hermitian Matrix A</div>
+        <table>
+          <tr>
+            <td id="m00">1.00</td>
+            <td id="m01">0.50</td>
+          </tr>
+          <tr>
+            <td id="m10">0.50</td>
+            <td id="m11">1.00</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Vector b State angle (θ<sub>b</sub>)</span>
+          <span class="val" id="val-theta">11°</span>
+        </div>
+        <input type="range" id="input-theta" min="0" max="90" step="1" value="11">
+        <div style="font-size: 0.8rem; font-family: var(--font-mono); text-align: center; margin-top: 0.5rem; color: var(--muted);">
+          |b⟩ = <span id="val-b-vec" style="color: var(--cyan);">[0.98, 0.19]</span>
+        </div>
+      </div>
+
+      <div class="control-group" style="border-top: 1px solid var(--surface-border); padding-top: 1.25rem;">
+        <div class="control-label">
+          <span>QPE Qubits (precision)</span>
+          <span class="val" id="val-qpe">5</span>
+        </div>
+        <input type="range" id="input-qpe" min="3" max="6" step="1" value="5">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Amplitude Amplification (m)</span>
+          <span class="val" id="val-aa">1</span>
+        </div>
+        <input type="range" id="input-aa" min="0" max="5" step="1" value="1">
+      </div>
+
+      <div class="toggle-group">
+        <span style="font-size: 0.9rem; font-weight: 500;">Filter Function f(λ)</span>
+        <label class="switch">
+          <input type="checkbox" id="input-filter" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- RIGHT DASHBOARD -->
+    <div class="dashboard-view">
+      
+      <!-- ROW 1: METERS AND STATS -->
+      <div class="dashboard-row">
+        <!-- CARD: STATS -->
+        <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+          <h2>Eigenvalues & Setup</h2>
+          
+          <div class="stat-row">
+            <div class="stat-item">
+              <div class="stat-val" id="stat-eigen1">0.50</div>
+              <div class="stat-label">λ₁ (min)</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-val" id="stat-eigen2">1.50</div>
+              <div class="stat-label">λ₂ (max)</div>
+            </div>
+          </div>
+          
+          <div class="stat-row">
+            <div class="stat-item">
+              <div class="stat-val" id="stat-kappa" style="color: var(--gold);">3.00</div>
+              <div class="stat-label">Condition number κ</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-val" id="stat-qubits">7</div>
+              <div class="stat-label">Total Qubits</div>
+            </div>
+          </div>
+
+          <div class="math-block">
+            Setup: κ = <span id="math-kappa">3.00</span><br>
+            t₀ = 2πκ ≈ <span id="math-t0">18.85</span><br>
+            Controlled rotation scale: C = 0.5 / κ = <span id="math-c">0.17</span>
+          </div>
+        </div>
+
+        <!-- CARD: RING METERS -->
+        <div class="card">
+          <h2>Simulation Metrics</h2>
+          <div class="meters-container">
+            <div class="meter-box">
+              <div class="svg-ring-container">
+                <svg width="120" height="120">
+                  <circle class="circle-bg" cx="60" cy="60" r="50"></circle>
+                  <circle class="circle-val cyan-ring" id="ring-fidelity" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="ring-text" id="txt-fidelity">0.0%</div>
+              </div>
+              <div class="meter-label">State Fidelity</div>
+            </div>
+
+            <div class="meter-box">
+              <div class="svg-ring-container">
+                <svg width="120" height="120">
+                  <circle class="circle-bg" cx="60" cy="60" r="50"></circle>
+                  <circle class="circle-val magenta-ring" id="ring-prob" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="ring-text" id="txt-prob">0.0%</div>
+              </div>
+              <div class="meter-label">Post-Select Prob</div>
+            </div>
+
+            <div class="meter-box">
+              <div class="svg-ring-container">
+                <svg width="120" height="120">
+                  <circle class="circle-bg" cx="60" cy="60" r="50"></circle>
+                  <circle class="circle-val gold-ring" id="ring-shots" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="ring-text" id="txt-shots">0.0%</div>
+              </div>
+              <div class="meter-label">Success Rate (8192 shots)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 2: COMPARISON CHART & AA BUCKETS -->
+      <div class="dashboard-row">
+        <!-- CARD: BAR CHART -->
+        <div class="card">
+          <h2>Classical vs Quantum Solution Vector x</h2>
+          <div class="chart-container">
+            <canvas id="chart-solutions"></canvas>
+          </div>
+        </div>
+
+        <!-- CARD: GEOMETRIC AA LINE CHART -->
+        <div class="card">
+          <h2>Success Prob vs AA Iterations (m)</h2>
+          <div class="chart-container">
+            <canvas id="chart-aa"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 3: CIRCUIT VISUALIZER -->
+      <div class="card">
+        <h2>HHL Quantum Circuit Topology (Interactive)</h2>
+        <p class="card-subtitle">Click on a block to inspect its role inside the algorithm</p>
+        <div class="circuit-container">
+          <svg class="circuit-svg" viewBox="0 0 1000 130">
+            <!-- Wires -->
+            <line x1="50" y1="35" x2="950" y2="35" class="circuit-line"></line>
+            <text x="35" y="38" fill="var(--muted)" font-family="var(--font-mono)" font-size="12">|b⟩</text>
+            
+            <line x1="50" y1="65" x2="950" y2="65" class="circuit-line"></line>
+            <text x="35" y="68" fill="var(--muted)" font-family="var(--font-mono)" font-size="12">PE</text>
+
+            <line x1="50" y1="95" x2="950" y2="95" class="circuit-line"></line>
+            <text x="35" y="98" fill="var(--muted)" font-family="var(--font-mono)" font-size="12">anc</text>
+
+            <!-- Block 1: B Preparation -->
+            <g class="circuit-block" id="blk-b" onclick="selectBlock('b')">
+              <rect x="70" y="15" width="80" height="40" rx="6"></rect>
+              <text x="110" y="37">B (State Prep)</text>
+            </g>
+
+            <!-- Connector -->
+            <line x1="150" y1="35" x2="180" y2="35" stroke="rgba(46,41,37,0.15)" stroke-width="2"></line>
+
+            <!-- Block 2: QPE -->
+            <g class="circuit-block" id="blk-qpe" onclick="selectBlock('qpe')">
+              <rect x="180" y="15" width="100" height="70" rx="6"></rect>
+              <text x="230" y="52">QPE</text>
+            </g>
+
+            <!-- Connector -->
+            <line x1="280" y1="65" x2="310" y2="65" stroke="rgba(46,41,37,0.15)" stroke-width="2"></line>
+
+            <!-- Block 3: Controlled Rotation -->
+            <g class="circuit-block" id="blk-cry" onclick="selectBlock('cry')">
+              <rect x="310" y="45" width="120" height="60" rx="6"></rect>
+              <text x="370" y="77">Controlled R_Y(θ)</text>
+            </g>
+
+            <!-- Connector -->
+            <line x1="430" y1="65" x2="460" y2="65" stroke="rgba(46,41,37,0.15)" stroke-width="2"></line>
+
+            <!-- Block 4: QPE Dag -->
+            <g class="circuit-block" id="blk-qpedag" onclick="selectBlock('qpedag')">
+              <rect x="460" y="15" width="100" height="70" rx="6"></rect>
+              <text x="510" y="52">QPE†</text>
+            </g>
+
+            <!-- Connector -->
+            <line x1="560" y1="35" x2="590" y2="35" stroke="rgba(46,41,37,0.15)" stroke-width="2"></line>
+
+            <!-- Block 5: AA Iteration -->
+            <g class="circuit-block" id="blk-aa" onclick="selectBlock('aa')">
+              <rect x="590" y="10" width="280" height="110" rx="8" stroke-dasharray="3 3"></rect>
+              <text x="730" y="65">Amplitude Amplification Iterations (×m)</text>
+            </g>
+
+            <!-- Connector -->
+            <line x1="870" y1="95" x2="900" y2="95" stroke="rgba(46,41,37,0.15)" stroke-width="2"></line>
+
+            <!-- Measurement -->
+            <g class="circuit-block" id="blk-meas" onclick="selectBlock('meas')">
+              <rect x="900" y="80" width="40" height="30" rx="4"></rect>
+              <text x="920" y="96">M</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="circuit-details-panel">
+          <h3 id="detail-title">State Preparation (B)</h3>
+          <p id="detail-desc">Initializes the state register of size N=1 qubit to encode the right-hand vector b. It applies a rotation RY(2θ_b) mapping the state |0⟩ to |b⟩ = cos(θ_b)|0⟩ + sin(θ_b)|1⟩. In a general N-dimensional system, this is accomplished using arbitrary State Preparation gates or initializing routines.</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <p>HHL Quantum Algorithm Explorer © 2026</p>
+  </footer>
+
+  <script>
+    // --- CIRCUIT DETAILS DATA ---
+    const blockDetails = {
+      b: {
+        title: "State Preparation Block (B)",
+        desc: "Initializes the state register (qubit 0) to encode the target vector |b⟩. It applies a rotation RY(2θ_b) on the state |0⟩, resulting in the vector |b⟩ = cos(θ_b)|0⟩ + sin(θ_b)|1⟩. For a general system, this uses State Preparation gates to load normalized vectors."
+      },
+      qpe: {
+        title: "Quantum Phase Estimation (QPE)",
+        desc: "Uses Hadamards, controlled Hamiltonian simulation gates (U = e^(i A t_j)), and the Inverse Quantum Fourier Transform (IQFT) to estimate the eigenvalues of matrix A in binary phase register states. It transforms the state to a superposition of eigenvector-eigenvalue states ∑ β_j |v_j⟩|λ_j⟩."
+      },
+      cry: {
+        title: "Controlled Eigenvalue Inversion (CRY Rotation)",
+        desc: "Applies a conditional rotation RY(2 arcsin(C/λ_k)) to the ancilla qubit. If QPE estimated an eigenvalue λ_k, it entangles the ancilla state with it, preparing (√(1 - C^2/λ_k^2)|0⟩ + C/λ_k|1⟩) on the ancilla. Small eigenvalues λ lead to larger rotations, accomplishing inversion."
+      },
+      qpedag: {
+        title: "Inverse Quantum Phase Estimation (QPE†)",
+        desc: "Uncomputes the Phase Estimation step. It cleans up the temporary phase register by mapping eigenvalue states back to |0⟩, leaving the state register and ancilla entangled. This separates the estimated values and avoids register interference."
+      },
+      aa: {
+        title: "Amplitude Amplification (Appendix A1)",
+        desc: "Implements Grover-style amplitude amplification to boost the probability of finding the ancilla in state |1⟩. Each iteration consists of: R_succ (Z on ancilla), U_invert†, B†, R_init (reflection about zero state), B, and U_invert. It boosts success rate from O(1/κ²) to O(1/κ)."
+      },
+      meas: {
+        title: "Measurement and Post-Selection",
+        desc: "Measures the ancilla qubit. If we measure |1⟩, the post-selection succeeds, and the state register holds the normalized solution vector |x⟩. If we measure |0⟩, the experiment is discarded. Higher AA iterations (m) dramatically reduce the discard rate."
+      }
+    };
+
+    function selectBlock(blockId) {
+      // Deactivate other blocks
+      document.querySelectorAll('.circuit-block').forEach(el => el.classList.remove('active'));
+      // Activate clicked block
+      const element = document.getElementById(`blk-${blockId}`);
+      if (element) element.classList.add('active');
+      
+      // Update details
+      document.getElementById('detail-title').innerText = blockDetails[blockId].title;
+      document.getElementById('detail-desc').innerText = blockDetails[blockId].desc;
+    }
+
+    // Initialize default active block in diagram
+    selectBlock('b');
+
+    // --- COMPLEX NUMBER LIBRARY ---
+    const Complex = {
+      zero: () => ({ re: 0, im: 0 }),
+      one: () => ({ re: 1, im: 0 }),
+      add: (a, b) => ({ re: a.re + b.re, im: a.im + b.im }),
+      sub: (a, b) => ({ re: a.re - b.re, im: a.im - b.im }),
+      mul: (a, b) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }),
+      exp: (theta) => ({ re: Math.cos(theta), im: Math.sin(theta) }),
+      abs2: (a) => a.re * a.re + a.im * a.im,
+      norm: (a) => Math.sqrt(a.re * a.re + a.im * a.im)
+    };
+
+    class StatevectorSim {
+      constructor(numQubits) {
+        this.numQubits = numQubits;
+        this.size = 1 << numQubits;
+        this.state = new Array(this.size).fill(null).map(() => Complex.zero());
+        this.state[0] = Complex.one();
+      }
+
+      applyH(q) {
+        const factor = 1 / Math.sqrt(2);
+        const newState = new Array(this.size).fill(null).map(() => Complex.zero());
+        for (let i = 0; i < this.size; i++) {
+          const bit = (i >> q) & 1;
+          const i0 = i & ~(1 << q);
+          const i1 = i | (1 << q);
+          if (bit === 0) {
+            const v0 = this.state[i0];
+            const v1 = this.state[i1];
+            newState[i] = { re: (v0.re + v1.re) * factor, im: (v0.im + v1.im) * factor };
+          } else {
+            const v0 = this.state[i0];
+            const v1 = this.state[i1];
+            newState[i] = { re: (v0.re - v1.re) * factor, im: (v0.im - v1.im) * factor };
+          }
+        }
+        this.state = newState;
+      }
+
+      applyX(q) {
+        const newState = new Array(this.size).fill(null).map(() => Complex.zero());
+        for (let i = 0; i < this.size; i++) {
+          const partner = i ^ (1 << q);
+          newState[i] = this.state[partner];
+        }
+        this.state = newState;
+      }
+
+      applyZ(q) {
+        for (let i = 0; i < this.size; i++) {
+          if (((i >> q) & 1) === 1) {
+            this.state[i].re = -this.state[i].re;
+            this.state[i].im = -this.state[i].im;
+          }
+        }
+      }
+
+      applyRY(q, theta) {
+        const c = Math.cos(theta / 2);
+        const s = Math.sin(theta / 2);
+        const newState = new Array(this.size).fill(null).map(() => Complex.zero());
+        for (let i = 0; i < this.size; i++) {
+          const bit = (i >> q) & 1;
+          const i0 = i & ~(1 << q);
+          const i1 = i | (1 << q);
+          const v0 = this.state[i0];
+          const v1 = this.state[i1];
+          if (bit === 0) {
+            newState[i] = { re: c * v0.re - s * v1.re, im: c * v0.im - s * v1.im };
+          } else {
+            newState[i] = { re: s * v0.re + c * v1.re, im: s * v0.im + c * v1.im };
+          }
+        }
+        this.state = newState;
+      }
+
+      applyControlledUnitary(ctrl, target, U) {
+        const newState = [...this.state];
+        for (let i = 0; i < this.size; i++) {
+          if (((i >> ctrl) & 1) === 1) {
+            const bit = (i >> target) & 1;
+            const i0 = i & ~(1 << target);
+            const i1 = i | (1 << target);
+            const v0 = this.state[i0];
+            const v1 = this.state[i1];
+            if (bit === 0) {
+              newState[i] = Complex.add(Complex.mul(U[0][0], v0), Complex.mul(U[0][1], v1));
+            } else {
+              newState[i] = Complex.add(Complex.mul(U[1][0], v0), Complex.mul(U[1][1], v1));
+            }
+          }
+        }
+        this.state = newState;
+      }
+
+      applyMultiControlledRY(ctrlQubits, target, ctrlState, theta) {
+        const c = Math.cos(theta / 2);
+        const s = Math.sin(theta / 2);
+        const newState = [...this.state];
+        for (let i = 0; i < this.size; i++) {
+          let match = true;
+          for (let j = 0; j < ctrlQubits.length; j++) {
+            const q = ctrlQubits[j];
+            const expectedBit = (ctrlState >> j) & 1;
+            if (((i >> q) & 1) !== expectedBit) {
+              match = false;
+              break;
+            }
+          }
+          if (match) {
+            const bit = (i >> target) & 1;
+            const i0 = i & ~(1 << target);
+            const i1 = i | (1 << target);
+            const v0 = this.state[i0];
+            const v1 = this.state[i1];
+            if (bit === 0) {
+              newState[i] = { re: c * v0.re - s * v1.re, im: c * v0.im - s * v1.im };
+            } else {
+              newState[i] = { re: s * v0.re + c * v1.re, im: s * v0.im + c * v1.im };
+            }
+          }
+        }
+        this.state = newState;
+      }
+
+      applyMultiControlledX(ctrls, target) {
+        const newState = [...this.state];
+        for (let i = 0; i < this.size; i++) {
+          let match = true;
+          for (let j = 0; j < ctrls.length; j++) {
+            if (((i >> ctrls[j]) & 1) !== 1) {
+              match = false;
+              break;
+            }
+          }
+          if (match) {
+            const partner = i ^ (1 << target);
+            newState[i] = this.state[partner];
+          }
+        }
+        this.state = newState;
+      }
+
+      applyControlledPhase(ctrl, target, theta) {
+        const phase = Complex.exp(theta);
+        for (let i = 0; i < this.size; i++) {
+          if (((i >> ctrl) & 1) === 1 && ((i >> target) & 1) === 1) {
+            this.state[i] = Complex.mul(this.state[i], phase);
+          }
+        }
+      }
+
+      applySwap(q1, q2) {
+        const newState = new Array(this.size).fill(null).map(() => Complex.zero());
+        for (let i = 0; i < this.size; i++) {
+          const b1 = (i >> q1) & 1;
+          const b2 = (i >> q2) & 1;
+          if (b1 === b2) {
+            newState[i] = this.state[i];
+          } else {
+            const partner = i ^ (1 << q1) ^ (1 << q2);
+            newState[i] = this.state[partner];
+          }
+        }
+        this.state = newState;
+      }
+    }
+
+    // --- MATH & MATRIX HELPER FUNCTIONS ---
+    function eigen2x2(a, c, d) {
+      if (Math.abs(c) < 1e-12) {
+        return {
+          eigenvalues: [a, d],
+          eigenvectors: [[1, 0], [0, 1]]
+        };
+      }
+      const tr = a + d;
+      const det = a * d - c * c;
+      const gap = a - d;
+      const desc = Math.sqrt(gap * gap + 4 * c * c);
+      const l1 = (tr - desc) / 2;
+      const l2 = (tr + desc) / 2;
+
+      let v1 = [-c, a - l1];
+      let v2 = [-c, a - l2];
+
+      const n1 = Math.sqrt(v1[0]*v1[0] + v1[1]*v1[1]);
+      const n2 = Math.sqrt(v2[0]*v2[0] + v2[1]*v2[1]);
+      v1 = [v1[0]/n1, v1[1]/n1];
+      v2 = [v2[0]/n2, v2[1]/n2];
+
+      return {
+        eigenvalues: [l1, l2],
+        eigenvectors: [v1, v2]
+      };
+    }
+
+    function makeExpiAt(a, c, d, t) {
+      const eig = eigen2x2(a, c, d);
+      const l1 = eig.eigenvalues[0];
+      const l2 = eig.eigenvalues[1];
+      const v1 = eig.eigenvectors[0];
+      const v2 = eig.eigenvectors[1];
+
+      const e1 = Complex.exp(l1 * t);
+      const e2 = Complex.exp(l2 * t);
+
+      const u00 = Complex.add(Complex.mul({ re: v1[0] * v1[0], im: 0 }, e1), Complex.mul({ re: v2[0] * v2[0], im: 0 }, e2));
+      const u01 = Complex.add(Complex.mul({ re: v1[0] * v1[1], im: 0 }, e1), Complex.mul({ re: v2[0] * v2[1], im: 0 }, e2));
+      const u10 = u01;
+      const u11 = Complex.add(Complex.mul({ re: v1[1] * v1[1], im: 0 }, e1), Complex.mul({ re: v2[1] * v2[1], im: 0 }, e2));
+
+      return [[u00, u01], [u10, u11]];
+    }
+
+    function qft(sim, qubits) {
+      const n = qubits.length;
+      for (let i = 0; i < n; i++) {
+        sim.applyH(qubits[i]);
+        for (let j = i + 1; j < n; j++) {
+          const theta = Math.PI / Math.pow(2, j - i);
+          sim.applyControlledPhase(qubits[j], qubits[i], theta);
+        }
+      }
+      for (let i = 0; i < Math.floor(n / 2); i++) {
+        sim.applySwap(qubits[i], qubits[n - 1 - i]);
+      }
+    }
+
+    function iqft(sim, qubits) {
+      const n = qubits.length;
+      for (let i = 0; i < Math.floor(n / 2); i++) {
+        sim.applySwap(qubits[i], qubits[n - 1 - i]);
+      }
+      for (let i = n - 1; i >= 0; i--) {
+        for (let j = n - 1; j > i; j--) {
+          const theta = -Math.PI / Math.pow(2, j - i);
+          sim.applyControlledPhase(qubits[j], qubits[i], theta);
+        }
+        sim.applyH(qubits[i]);
+      }
+    }
+
+    function applyReflectionAboutZero(sim) {
+      const n = sim.numQubits;
+      for (let q = 0; q < n; q++) sim.applyX(q);
+      sim.applyH(n - 1);
+      const ctrls = [];
+      for (let q = 0; q < n - 1; q++) ctrls.push(q);
+      sim.applyMultiControlledX(ctrls, n - 1);
+      sim.applyH(n - 1);
+      for (let q = 0; q < n; q++) sim.applyX(q);
+    }
+
+    function solveClassical(A, b) {
+      const a = A[0][0];
+      const c = A[0][1];
+      const d = A[1][1];
+      const det = a * d - c * c;
+      if (Math.abs(det) < 1e-12) return [0, 0];
+      const x0 = (d * b[0] - c * b[1]) / det;
+      const x1 = (-c * b[0] + a * b[1]) / det;
+      return [x0, x1];
+    }
+
+    function normalize2D(v) {
+      const len = Math.sqrt(v[0] * v[0] + v[1] * v[1]);
+      return len > 1e-12 ? [v[0] / len, v[1] / len] : [0, 0];
+    }
+
+    function conditionNumber(a, c, d) {
+      const eig = eigen2x2(a, c, d);
+      const l1 = Math.abs(eig.eigenvalues[0]);
+      const l2 = Math.abs(eig.eigenvalues[1]);
+      const maxEig = Math.max(l1, l2);
+      const minEig = Math.min(l1, l2);
+      return minEig > 1e-12 ? maxEig / minEig : 1e12;
+    }
+
+    function binomialSample(n, p) {
+      if (n > 100) {
+        const mean = n * p;
+        const stddev = Math.sqrt(n * p * (1 - p));
+        let u = 0, v = 0;
+        while(u === 0) u = Math.random();
+        while(v === 0) v = Math.random();
+        const num = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+        const val = Math.round(mean + stddev * num);
+        return Math.max(0, Math.min(n, val));
+      }
+      let count = 0;
+      for (let i = 0; i < n; i++) {
+        if (Math.random() < p) count++;
+      }
+      return count;
+    }
+
+    // --- MAIN QUANTUM EXPERIMENT SIMULATOR ---
+    function runHHLExperiment(a, c, d, theta_b, n_pe, use_filter, m, shots = 8192) {
+      const n_total = n_pe + 2;
+      const sim = new StatevectorSim(n_total);
+
+      // 1. State preparation
+      sim.applyRY(0, 2 * theta_b);
+
+      // 2. QPE
+      const kappa = conditionNumber(a, c, d);
+      const t0 = 2 * Math.PI * kappa;
+
+      for (let q = 1; q <= n_pe; q++) {
+        sim.applyH(q);
+      }
+      for (let j = 0; j < n_pe; j++) {
+        const t_j = t0 * Math.pow(2, j) / Math.pow(2, n_pe);
+        const U_j = makeExpiAt(a, c, d, t_j);
+        sim.applyControlledUnitary(1 + j, 0, U_j);
+      }
+      const peQubits = Array.from({ length: n_pe }, (_, i) => 1 + i);
+      iqft(sim, peQubits);
+
+      // 3. Controlled rotation
+      const C = 0.5 / kappa;
+      for (let k = 0; k < (1 << n_pe); k++) {
+        const lam_k = Math.max(2 * Math.PI * k / t0, 2 * Math.PI / t0);
+        let ratio = 0;
+        if (use_filter) {
+          if (lam_k >= 1 / kappa) {
+            ratio = 1 / (2 * kappa * lam_k);
+          } else if (lam_k >= 1 / (2 * kappa)) {
+            const alpha = (lam_k - 1 / (2 * kappa)) / (1 / kappa - 1 / (2 * kappa));
+            ratio = 0.5 * Math.sin(Math.PI / 2 * alpha) / (kappa * lam_k);
+          } else {
+            ratio = 0.0;
+          }
+          ratio = Math.min(Math.abs(ratio), 1.0);
+        } else {
+          ratio = Math.min(Math.abs(C / lam_k), 1.0);
+        }
+        if (ratio < 1e-12) continue;
+        const theta = 2 * Math.asin(ratio);
+        sim.applyMultiControlledRY(peQubits, n_pe + 1, k, theta);
+      }
+
+      // 4. QPE Dag
+      qft(sim, peQubits);
+      for (let j = n_pe - 1; j >= 0; j--) {
+        const t_j = t0 * Math.pow(2, j) / Math.pow(2, n_pe);
+        const U_j_dag = makeExpiAt(a, c, d, -t_j);
+        sim.applyControlledUnitary(1 + j, 0, U_j_dag);
+      }
+      for (let q = 1; q <= n_pe; q++) {
+        sim.applyH(q);
+      }
+
+      // 5. Amplitude Amplification (m iterations)
+      for (let iter = 0; iter < m; iter++) {
+        // R_succ: Z on ancilla
+        sim.applyZ(n_pe + 1);
+
+        // QPE
+        for (let q = 1; q <= n_pe; q++) sim.applyH(q);
+        for (let j = 0; j < n_pe; j++) {
+          const t_j = t0 * Math.pow(2, j) / Math.pow(2, n_pe);
+          const U_j = makeExpiAt(a, c, d, t_j);
+          sim.applyControlledUnitary(1 + j, 0, U_j);
+        }
+        iqft(sim, peQubits);
+
+        // Controlled rotation inverse
+        for (let k = 0; k < (1 << n_pe); k++) {
+          const lam_k = Math.max(2 * Math.PI * k / t0, 2 * Math.PI / t0);
+          let ratio = 0;
+          if (use_filter) {
+            if (lam_k >= 1 / kappa) {
+              ratio = 1 / (2 * kappa * lam_k);
+            } else if (lam_k >= 1 / (2 * kappa)) {
+              const alpha = (lam_k - 1 / (2 * kappa)) / (1 / kappa - 1 / (2 * kappa));
+              ratio = 0.5 * Math.sin(Math.PI / 2 * alpha) / (kappa * lam_k);
+            } else {
+              ratio = 0.0;
+            }
+            ratio = Math.min(Math.abs(ratio), 1.0);
+          } else {
+            ratio = Math.min(Math.abs(C / lam_k), 1.0);
+          }
+          if (ratio < 1e-12) continue;
+          const theta = 2 * Math.asin(ratio);
+          sim.applyMultiControlledRY(peQubits, n_pe + 1, k, -theta);
+        }
+
+        // QPE Dag
+        qft(sim, peQubits);
+        for (let j = n_pe - 1; j >= 0; j--) {
+          const t_j = t0 * Math.pow(2, j) / Math.pow(2, n_pe);
+          const U_j_dag = makeExpiAt(a, c, d, -t_j);
+          sim.applyControlledUnitary(1 + j, 0, U_j_dag);
+        }
+        for (let q = 1; q <= n_pe; q++) sim.applyH(q);
+
+        // B_dag
+        sim.applyRY(0, -2 * theta_b);
+
+        // R_init
+        applyReflectionAboutZero(sim);
+
+        // B
+        sim.applyRY(0, 2 * theta_b);
+
+        // QPE
+        for (let q = 1; q <= n_pe; q++) sim.applyH(q);
+        for (let j = 0; j < n_pe; j++) {
+          const t_j = t0 * Math.pow(2, j) / Math.pow(2, n_pe);
+          const U_j = makeExpiAt(a, c, d, t_j);
+          sim.applyControlledUnitary(1 + j, 0, U_j);
+        }
+        iqft(sim, peQubits);
+
+        // Controlled rotation
+        for (let k = 0; k < (1 << n_pe); k++) {
+          const lam_k = Math.max(2 * Math.PI * k / t0, 2 * Math.PI / t0);
+          let ratio = 0;
+          if (use_filter) {
+            if (lam_k >= 1 / kappa) {
+              ratio = 1 / (2 * kappa * lam_k);
+            } else if (lam_k >= 1 / (2 * kappa)) {
+              const alpha = (lam_k - 1 / (2 * kappa)) / (1 / kappa - 1 / (2 * kappa));
+              ratio = 0.5 * Math.sin(Math.PI / 2 * alpha) / (kappa * lam_k);
+            } else {
+              ratio = 0.0;
+            }
+            ratio = Math.min(Math.abs(ratio), 1.0);
+          } else {
+            ratio = Math.min(Math.abs(C / lam_k), 1.0);
+          }
+          if (ratio < 1e-12) continue;
+          const theta = 2 * Math.asin(ratio);
+          sim.applyMultiControlledRY(peQubits, n_pe + 1, k, theta);
+        }
+
+        // QPE Dag
+        qft(sim, peQubits);
+        for (let j = n_pe - 1; j >= 0; j--) {
+          const t_j = t0 * Math.pow(2, j) / Math.pow(2, n_pe);
+          const U_j_dag = makeExpiAt(a, c, d, -t_j);
+          sim.applyControlledUnitary(1 + j, 0, U_j_dag);
+        }
+        for (let q = 1; q <= n_pe; q++) sim.applyH(q);
+      }
+
+      // Compute statistics
+      const A = [[a, c], [c, d]];
+      const b_vec = [Math.cos(theta_b), Math.sin(theta_b)];
+      const x_class = solveClassical(A, b_vec);
+      const x_class_norm = normalize2D(x_class);
+
+      const anc_idx = n_pe + 1;
+      const x_quant = [0, 0];
+      let post_prob = 0;
+      let exact_success_prob = 0;
+
+      for (let idx = 0; idx < sim.size; idx++) {
+        const ancVal = (idx >> anc_idx) & 1;
+        if (ancVal === 1) {
+          exact_success_prob += Complex.abs2(sim.state[idx]);
+
+          let peZero = true;
+          for (let q = 1; q <= n_pe; q++) {
+            if (((idx >> q) & 1) !== 0) {
+              peZero = false;
+              break;
+            }
+          }
+          if (peZero) {
+            const b_val = idx & 1;
+            x_quant[b_val] += sim.state[idx].re;
+            post_prob += Complex.abs2(sim.state[idx]);
+          }
+        }
+      }
+
+      const q_norm = Math.sqrt(x_quant[0] * x_quant[0] + x_quant[1] * x_quant[1]);
+      const x_quant_norm = q_norm > 1e-12 ? [x_quant[0] / q_norm, x_quant[1] / q_norm] : [0, 0];
+
+      // Fix signs if needed (vector overlaps are invariant up to global phase)
+      let dot = x_class_norm[0] * x_quant_norm[0] + x_class_norm[1] * x_quant_norm[1];
+      if (dot < 0) {
+        x_quant_norm[0] *= -1;
+        x_quant_norm[1] *= -1;
+        dot *= -1;
+      }
+      const fidelity = Math.min(1.0, Math.max(0.0, dot * dot));
+
+      const success_shots = binomialSample(shots, exact_success_prob);
+      const success_rate = success_shots / shots;
+
+      return {
+        x_classical: x_class,
+        x_classical_norm: x_class_norm,
+        x_quantum: x_quant,
+        x_quantum_norm: x_quant_norm,
+        fidelity: fidelity,
+        post_selection_prob: post_prob,
+        success_rate: success_rate,
+        exact_success_prob: exact_success_prob
+      };
+    }
+
+    // --- APPLICATION LOGIC ---
+    let chartSol = null;
+    let chartAA = null;
+
+    function getInputs() {
+      return {
+        a: parseFloat(document.getElementById('input-a').value),
+        d: parseFloat(document.getElementById('input-d').value),
+        c: parseFloat(document.getElementById('input-c').value),
+        theta_deg: parseInt(document.getElementById('input-theta').value),
+        n_pe: parseInt(document.getElementById('input-qpe').value),
+        m: parseInt(document.getElementById('input-aa').value),
+        use_filter: document.getElementById('input-filter').checked
+      };
+    }
+
+    function updateUIValues(inputs) {
+      document.getElementById('val-a').innerText = inputs.a.toFixed(1);
+      document.getElementById('val-d').innerText = inputs.d.toFixed(1);
+      document.getElementById('val-c').innerText = inputs.c.toFixed(2);
+      document.getElementById('val-theta').innerText = `${inputs.theta_deg}°`;
+      document.getElementById('val-qpe').innerText = inputs.n_pe;
+      document.getElementById('val-aa').innerText = inputs.m;
+
+      // Update A matrix HTML table cells
+      document.getElementById('m00').innerText = inputs.a.toFixed(2);
+      document.getElementById('m01').innerText = inputs.c.toFixed(2);
+      document.getElementById('m10').innerText = inputs.c.toFixed(2);
+      document.getElementById('m11').innerText = inputs.d.toFixed(2);
+
+      // Update vector b display
+      const theta_rad = inputs.theta_deg * Math.PI / 180;
+      const bx = Math.cos(theta_rad);
+      const by = Math.sin(theta_rad);
+      document.getElementById('val-b-vec').innerText = `[${bx.toFixed(2)}, ${by.toFixed(2)}]`;
+
+      // Update eigenvalues & condition number kappa
+      const eig = eigen2x2(inputs.a, inputs.c, inputs.d);
+      const l1 = eig.eigenvalues[0];
+      const l2 = eig.eigenvalues[1];
+      const kappa = conditionNumber(inputs.a, inputs.c, inputs.d);
+      
+      document.getElementById('stat-eigen1').innerText = l1.toFixed(3);
+      document.getElementById('stat-eigen2').innerText = l2.toFixed(3);
+      document.getElementById('stat-kappa').innerText = kappa.toFixed(2);
+      document.getElementById('stat-qubits').innerText = inputs.n_pe + 2;
+
+      // Math block details
+      document.getElementById('math-kappa').innerText = kappa.toFixed(2);
+      document.getElementById('math-t0').innerText = (2 * Math.PI * kappa).toFixed(2);
+      document.getElementById('math-c').innerText = (0.5 / kappa).toFixed(3);
+    }
+
+    function setRingOffset(id, value) {
+      // Circumference of r=50 circle is ~314.16
+      const circ = 2 * Math.PI * 50;
+      const el = document.getElementById(id);
+      if (el) {
+        const offset = circ * (1 - value);
+        el.style.strokeDashoffset = offset;
+      }
+    }
+
+    function updateRings(results) {
+      // Fidelity ring
+      document.getElementById('txt-fidelity').innerText = `${(results.fidelity * 100).toFixed(1)}%`;
+      setRingOffset('ring-fidelity', results.fidelity);
+
+      // Post selection prob ring
+      document.getElementById('txt-prob').innerText = `${(results.post_selection_prob * 100).toFixed(2)}%`;
+      setRingOffset('ring-prob', results.post_selection_prob);
+
+      // Shots success rate ring
+      document.getElementById('txt-shots').innerText = `${(results.success_rate * 100).toFixed(2)}%`;
+      setRingOffset('ring-shots', results.success_rate);
+    }
+
+    function updateSolutionChart(results) {
+      const data = {
+        labels: ['State |0⟩ (x₁)', 'State |1⟩ (x₂)'],
+        datasets: [
+          {
+            label: 'Classical Normalized x',
+            data: results.x_classical_norm,
+            backgroundColor: 'rgba(158, 107, 140, 0.4)',
+            borderColor: '#9e6b8c',
+            borderWidth: 2,
+            borderRadius: 6
+          },
+          {
+            label: 'Quantum HHL Normalized x',
+            data: results.x_quantum_norm,
+            backgroundColor: 'rgba(209, 91, 124, 0.4)',
+            borderColor: '#d15b7c',
+            borderWidth: 2,
+            borderRadius: 6
+          }
+        ]
+      };
+
+      if (chartSol) {
+        chartSol.data = data;
+        chartSol.update();
+      } else {
+        const ctx = document.getElementById('chart-solutions').getContext('2d');
+        chartSol = new Chart(ctx, {
+          type: 'bar',
+          data: data,
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                min: -1.1,
+                max: 1.1,
+                grid: { color: 'rgba(0,0,0,0.06)' },
+                ticks: { color: '#82766f' }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { color: '#82766f' }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: { color: '#322b27', font: { family: 'Space Grotesk' } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function updateAAChart(inputs) {
+      // Run simulations for m = 0, 1, 2, 3, 4, 5
+      const iterations = [0, 1, 2, 3, 4, 5];
+      const probs = [];
+
+      for (let m of iterations) {
+        const res = runHHLExperiment(inputs.a, inputs.c, inputs.d, inputs.theta_deg * Math.PI / 180, inputs.n_pe, inputs.use_filter, m, 1000);
+        probs.push(res.exact_success_prob * 100);
+      }
+
+      const data = {
+        labels: iterations.map(m => `m=${m}`),
+        datasets: [{
+          label: 'Ancilla Success Probability (%)',
+          data: probs,
+          borderColor: '#c66f5c',
+          backgroundColor: 'rgba(198, 111, 92, 0.1)',
+          borderWidth: 3,
+          pointBackgroundColor: '#c66f5c',
+          pointRadius: 5,
+          tension: 0.3,
+          fill: true
+        }]
+      };
+
+      if (chartAA) {
+        chartAA.data = data;
+        chartAA.update();
+      } else {
+        const ctx = document.getElementById('chart-aa').getContext('2d');
+        chartAA = new Chart(ctx, {
+          type: 'line',
+          data: data,
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                min: 0,
+                max: 100,
+                grid: { color: 'rgba(0,0,0,0.06)' },
+                ticks: { color: '#82766f', callback: (value) => `${value}%` }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { color: '#82766f' }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: { color: '#322b27', font: { family: 'Space Grotesk' } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function runSimulation() {
+      const inputs = getInputs();
+      updateUIValues(inputs);
+
+      // Execute quantum statevector HHL simulator
+      const results = runHHLExperiment(
+        inputs.a, 
+        inputs.c, 
+        inputs.d, 
+        inputs.theta_deg * Math.PI / 180, 
+        inputs.n_pe, 
+        inputs.use_filter, 
+        inputs.m,
+        8192
+      );
+
+      // Update charts & dials
+      updateRings(results);
+      updateSolutionChart(results);
+      updateAAChart(inputs);
+    }
+
+    // Attach event listeners to all sliders and toggles
+    document.querySelectorAll('input').forEach(input => {
+      input.addEventListener('input', runSimulation);
+    });
+
+    // Run initial simulation on load
+    runSimulation();
+  </script>
+</body>
+</html>
